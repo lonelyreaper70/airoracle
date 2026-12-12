@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Activity, AirVent, ArrowDownRight, ArrowUpRight, Box, ChevronDown, CircleHelp, Command, Download, Gauge, Layers3, Menu, Move3D, RotateCcw, Settings2, SlidersHorizontal, Sparkles, Wind, Zap } from "lucide-react";
+import { Activity, ArrowUpRight, ChevronDown, CircleHelp, Command, Gauge, Layers3, Move3D, RotateCcw, Settings2, SlidersHorizontal, Sparkles, Wind, Zap } from "lucide-react";
 
 type Mode = "beginner" | "advanced";
 
