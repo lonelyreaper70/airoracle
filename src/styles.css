@@ -4,3 +4,16 @@
 @media(max-width:1000px){.main-area{padding:28px 22px}.design-layout{grid-template-columns:minmax(0,1fr) 285px}.conditions-grid,.results-grid{grid-template-columns:1fr 1fr}.info-card{grid-column:span 2}}
 @media(max-width:720px){.topbar{padding:0 15px}.top-center,.save-state{display:none}.rail{width:45px}.main-area{padding:24px 13px}.page-heading{align-items:flex-start;gap:15px;flex-direction:column}.page-heading h1{font-size:25px}.design-layout{grid-template-columns:1fr}.airfoil-canvas{height:300px}.viewport-footer{gap:15px;padding:0 10px}.viewport-footer .text-button{font-size:0}.conditions-grid,.results-grid{grid-template-columns:1fr 1fr}.info-card{grid-column:span 2}.workspace-footer{gap:10px;flex-wrap:wrap}.mode-switch{align-self:flex-start}}
 @media(max-width:420px){.brand span{font-size:8px}.brand strong{font-size:15px}.top-actions{gap:8px}.conditions-grid,.results-grid{grid-template-columns:1fr}.info-card{grid-column:auto}.viewport-footer{gap:10px}.viewport-footer strong{font-size:9px}.axis-y{display:none}}
+
+/* AirFlow beta: conceptual visualization, not solver output */
+.beta-tag{font:9px var(--mono);letter-spacing:.65px;color:#e4c77f;border:1px solid #66552f;background:#211d13;border-radius:20px;padding:6px 9px}
+.airflow-card{border:1px solid var(--line);border-radius:10px;background:#0c1319;overflow:hidden}
+.airflow-toolbar{height:42px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);font:9px var(--mono);letter-spacing:.65px;color:#91a49f}
+.flow-legend{display:inline-block;width:13px;height:2px;background:var(--mint);vertical-align:middle;margin-right:7px;box-shadow:0 0 8px #70dfc7}
+.airflow-svg{display:block;width:100%;height:auto;max-height:360px;background-image:linear-gradient(#26343d28 1px,transparent 1px),linear-gradient(90deg,#26343d28 1px,transparent 1px);background-size:34px 34px}
+.flow-line{fill:none;stroke:#70dfc7;stroke-width:1.5;stroke-dasharray:7 8;opacity:.7;animation:flow-drift 2.4s linear infinite}
+.flow-chord{stroke:#70858d;stroke-width:1;stroke-dasharray:5 6;opacity:.45}
+.flow-label{font:9px var(--mono);letter-spacing:.8px;fill:#72868f}
+.flow-note{margin:0;padding:11px 14px 13px;border-top:1px solid var(--line);font-size:10px;line-height:1.55;color:#a99b79}
+@keyframes flow-drift{to{stroke-dashoffset:-30}}
+@media(prefers-reduced-motion:reduce){.flow-line{animation:none}}
