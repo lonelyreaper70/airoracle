@@ -91,7 +91,7 @@ function resizeDimension(o,axis,value){
  if(axis===1)o.mesh.position.y=o.dims[1]/2;
 }
 function updateHandles(){
- while(handles.children.length){const h=handles.children.pop();handles.remove(h);h.geometry.dispose()}
+ while(handles.children.length){const h=handles.children[0];handles.remove(h);h.geometry.dispose()}
  const o=selectedObjects().slice(-1)[0];if(!o||!o.primitive)return;
  const specs=[
   {axis:0,sign:1},{axis:0,sign:-1},{axis:1,sign:1},{axis:1,sign:-1},{axis:2,sign:1},{axis:2,sign:-1}
