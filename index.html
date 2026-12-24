@@ -61,9 +61,37 @@ document.querySelector('#fit').onclick=fitAll;document.querySelector('#resetView
 document.querySelector('#selectMode').onclick=()=>{drag=null;document.querySelector('#selectMode').classList.add('active')};
 
 function setPointer(e){const r=canvas.getBoundingClientRect();pointer.x=(e.clientX-r.left)/r.width*2-1;pointer.y=-(e.clientY-r.top)/r.height*2+1;raycaster.setFromCamera(pointer,camera)}
-canvas.addEventListener('pointerdown',e=>{setPointer(e);const hits=raycaster.intersectObjects(objects.map(o=>o.mesh));if(hits.length){const id=hits[0].object.userData.objectId;if(e.shiftKey)choose(id,true);else if(!selected.includes(id))choose(id,false);const obj=objects.find(o=>o.id===id);if(obj&&raycaster.ray.intersectPlane(plane,hit)){drag={obj,offset:obj.mesh.position.clone().sub(hit)};controls.enabled=false;canvas.setPointerCapture(e.pointerId)}}else if(!e.shiftKey){selected=[];refresh()}});
-canvas.addEventListener('pointermove',e=>{if(!drag)return;setPointer(e);if(raycaster.ray.intersectPlane(plane,hit)){drag.obj.mesh.position.x=hit.x+drag.offset.x;drag.obj.mesh.position.z=hit.z+drag.offset.z;refresh()}});
-canvas.addEventListener('pointerup',()=>{if(drag){drag=null;controls.enabled=true}});
+// Capture shape interactions before OrbitControls can interpret them as camera rotation.
+const dragPlane=new THREE.Plane();
+canvas.addEventListener('pointerdown',e=>{
+ setPointer(e);
+ const hits=raycaster.intersectObjects(objects.map(o=>o.mesh),false);
+ if(hits.length){
+  e.preventDefault();e.stopImmediatePropagation();
+  const id=hits[0].object.userData.objectId;
+  if(e.shiftKey)choose(id,true);else if(!selected.includes(id))choose(id,false);
+  const obj=objects.find(o=>o.id===id);
+  if(obj){
+   snapshot();
+   dragPlane.set(new THREE.Vector3(0,1,0),-obj.mesh.position.y);
+   drag={obj,offset:obj.mesh.position.clone().sub(hits[0].point)};
+   controls.enabled=false;
+   canvas.setPointerCapture(e.pointerId);
+  }
+ }else if(!e.shiftKey){selected=[];refresh()}
+},true);
+canvas.addEventListener('pointermove',e=>{
+ if(!drag)return;
+ e.preventDefault();e.stopImmediatePropagation();
+ setPointer(e);
+ if(raycaster.ray.intersectPlane(dragPlane,hit)){
+  drag.obj.mesh.position.x=hit.x+drag.offset.x;
+  drag.obj.mesh.position.z=hit.z+drag.offset.z;
+ }
+},true);
+function finishDrag(e){if(drag){e.stopImmediatePropagation();drag=null;controls.enabled=true}}
+canvas.addEventListener('pointerup',finishDrag,true);
+canvas.addEventListener('pointercancel',finishDrag,true);
 window.addEventListener('resize',resize);function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}resize();
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
 </script></body></html>
