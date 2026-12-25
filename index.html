@@ -57,7 +57,11 @@ let clipboard=[];
 const palette=['#5b9fe8','#ef5350','#ff9800','#fdd835','#66bb6a','#26c6da','#7e57c2','#ec407a','#eeeeee','#78909c','#8d6e63','#263238'];
 document.querySelector('#explorerColors').innerHTML=palette.map(c=>'<button class="color-swatch" data-explorer-color="'+c+'" style="background:'+c+'" title="'+c+'"></button>').join('');
 document.querySelector('#explorerColors').addEventListener('click',e=>{const b=e.target.closest('[data-explorer-color]');if(!b)return;if(!selected.length){setStatus('Select a shape first, then choose its colour');return}selectedObjects().forEach(o=>setObjectColor(o,b.dataset.explorerColor));refresh();setStatus('Shape colour updated')});
-function setObjectColor(o,color){o.color=color;o.mesh.material.color.set(color);o.mesh.material.needsUpdate=true;}
+function setObjectColor(o,color){
+ o.color=color;
+ const mats=Array.isArray(o.mesh.material)?o.mesh.material:[o.mesh.material];
+ mats.forEach(m=>{if(m.color)m.color.set(color);m.needsUpdate=true});
+}
 let hoverOutline=null,selectedOutline=null,hoveredObject=null;
 function makeOutline(o){const lines=new THREE.LineSegments(new THREE.EdgesGeometry(o.mesh.geometry,18),outlineMaterial);lines.renderOrder=20;lines.scale.copy(o.mesh.scale);lines.position.copy(o.mesh.position);lines.rotation.copy(o.mesh.rotation);return lines}
 function clearOutline(which){if(which){scene.remove(which);which.geometry.dispose()}}
@@ -119,7 +123,15 @@ function refresh(){
  body.querySelector('#posX').onchange=e=>{o.mesh.position.x=snap(+e.target.value||0);refresh()};
  body.querySelector('#posZ').onchange=e=>{o.mesh.position.z=snap(+e.target.value||0);refresh()};
  body.querySelectorAll('[data-color]').forEach(btn=>btn.onclick=()=>{selectedObjects().forEach(item=>setObjectColor(item,btn.dataset.color));refresh()});
- body.querySelectorAll('[data-rotate]').forEach(btn=>btn.onclick=()=>{const axis=+btn.dataset.rotate,dir=+btn.dataset.dir;selectedObjects().forEach(item=>item.mesh.rotation.setComponent(axis,item.mesh.rotation.getComponent(axis)+dir*Math.PI/12));updateHandles();updateOutlines();setStatus('Rotated '+['X','Y','Z'][axis]+' · 15°')});
+ body.querySelectorAll('[data-rotate]').forEach(btn=>btn.onclick=()=>{
+  const axis=+btn.dataset.rotate,dir=+btn.dataset.dir;
+  selectedObjects().forEach(item=>{
+   const angles=[item.mesh.rotation.x,item.mesh.rotation.y,item.mesh.rotation.z];
+   angles[axis]+=dir*Math.PI/12;
+   item.mesh.rotation.set(angles[0],angles[1],angles[2],item.mesh.rotation.order);
+  });
+  updateHandles();updateOutlines();setStatus('Rotated '+['X','Y','Z'][axis]+' · 15°');
+ });
  updateHandles();
 }
 function choose(id,toggle){if(toggle)selected=selected.includes(id)?selected.filter(x=>x!==id):selected.concat([id]);else selected=[id];refresh()}
@@ -159,11 +171,11 @@ function groupSelected(){
   const A=new Brush(a.mesh.geometry.clone(),a.mesh.material);A.position.copy(a.mesh.position);A.rotation.copy(a.mesh.rotation);A.scale.copy(a.mesh.scale);A.updateMatrixWorld(true);
   const B=new Brush(b.mesh.geometry.clone(),b.mesh.material);B.position.copy(b.mesh.position);B.rotation.copy(b.mesh.rotation);B.scale.copy(b.mesh.scale);B.updateMatrixWorld(true);
   const result=evaluator.evaluate(A,B,operation);result.geometry.computeVertexNormals();
-  const mesh=new THREE.Mesh(result.geometry,matSolid.clone());mesh.position.set(0,0,0);mesh.castShadow=true;mesh.receiveShadow=true;
+  const mesh=new THREE.Mesh(result.geometry,result.material);mesh.position.set(0,0,0);mesh.castShadow=true;mesh.receiveShadow=true;
   const id=++counter;mesh.userData.objectId=id;scene.add(mesh);
   const bounds=new THREE.Box3().setFromObject(mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
   mesh.geometry.translate(-center.x,-center.y,-center.z);mesh.position.copy(center);
-  const combined={id:id,name:operation===SUBTRACTION?'Cut '+id:'Group '+id,hole:false,kind:'combined',mesh:mesh,dims:[size.x,size.y,size.z],primitive:false};
+  const combined={id:id,name:operation===SUBTRACTION?'Cut '+id:'Group '+id,hole:false,kind:'combined',mesh:mesh,dims:[size.x,size.y,size.z],primitive:false,color:null};
   disposeObject(a);disposeObject(b);objects=objects.filter(o=>o!==a&&o!==b);objects.push(combined);selected=[id];refresh();
   setStatus(operation===SUBTRACTION?'Hole volume removed · '+combined.name:'Solids grouped · '+combined.name);
  }catch(err){console.error(err);alert('The Boolean operation failed. Check that the shapes overlap, then try again.')}
