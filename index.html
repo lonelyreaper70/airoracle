@@ -51,7 +51,7 @@ const matHole=new THREE.MeshStandardMaterial({color:0xe0a64f,transparent:true,op
 const handleMaterial=new THREE.MeshStandardMaterial({color:0xffd166,roughness:.35,emissive:0x513800});
 const outlineMaterial=new THREE.LineBasicMaterial({color:0xff3b4f,transparent:true,opacity:.95,depthTest:false});
 let hoverOutline=null,selectedOutline=null,hoveredObject=null;
-function makeOutline(o){const lines=new THREE.LineSegments(new THREE.EdgesGeometry(o.mesh.geometry,18),outlineMaterial);lines.renderOrder=20;lines.scale.copy(o.mesh.scale);lines.position.copy(o.mesh.position);return lines}
+function makeOutline(o){const lines=new THREE.LineSegments(new THREE.EdgesGeometry(o.mesh.geometry,18),outlineMaterial);lines.renderOrder=20;lines.scale.copy(o.mesh.scale);lines.position.copy(o.mesh.position);lines.rotation.copy(o.mesh.rotation);return lines}
 function clearOutline(which){if(which){scene.remove(which);which.geometry.dispose()}}
 function updateOutlines(){clearOutline(selectedOutline);selectedOutline=null;const o=selectedObjects().slice(-1)[0];if(o){selectedOutline=makeOutline(o);scene.add(selectedOutline)}}
 
@@ -134,8 +134,8 @@ function groupSelected(){
  else if(a.hole!==b.hole){if(a.hole){const t=a;a=b;b=t}operation=SUBTRACTION}
  else{alert('Group two solids, or one solid and one hole cuboid.');return}
  try{
-  const A=new Brush(a.mesh.geometry.clone(),a.mesh.material);A.position.copy(a.mesh.position);A.updateMatrixWorld(true);
-  const B=new Brush(b.mesh.geometry.clone(),b.mesh.material);B.position.copy(b.mesh.position);B.updateMatrixWorld(true);
+  const A=new Brush(a.mesh.geometry.clone(),a.mesh.material);A.position.copy(a.mesh.position);A.rotation.copy(a.mesh.rotation);A.scale.copy(a.mesh.scale);A.updateMatrixWorld(true);
+  const B=new Brush(b.mesh.geometry.clone(),b.mesh.material);B.position.copy(b.mesh.position);B.rotation.copy(b.mesh.rotation);B.scale.copy(b.mesh.scale);B.updateMatrixWorld(true);
   const result=evaluator.evaluate(A,B,operation);result.geometry.computeVertexNormals();
   const mesh=new THREE.Mesh(result.geometry,matSolid.clone());mesh.position.set(0,0,0);mesh.castShadow=true;mesh.receiveShadow=true;
   const id=++counter;mesh.userData.objectId=id;scene.add(mesh);
