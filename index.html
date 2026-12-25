@@ -112,22 +112,16 @@ function geometry(d,kind='box'){
  if(kind==='batteryCompact'||kind==='batteryLong'){
   const g=new THREE.BoxGeometry(1,1,1);g.scale(d[0],d[1],d[2]);return g;
  }
- if(kind==='tailFin'||kind==='tailRudder'||kind==='tailTwin'){
-  const parts=[];
-  const addFin=(x,lean=0)=>{
-   const sh=new THREE.Shape();sh.moveTo(x-.42,0);sh.lineTo(x-.28,1.45);sh.lineTo(x+lean,1.78);sh.lineTo(x+.42,0);sh.closePath();
-   const fin=new THREE.ExtrudeGeometry(sh,{depth:.10,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.018,bevelThickness:.012});fin.translate(0,0,0);parts.push(fin);
-  };
-  if(kind==='tailTwin'){addFin(-.55,-.12);addFin(.55,.12)}
-  else{
-   addFin(0,0);
-   if(kind==='tailRudder'){
-    const sh=new THREE.Shape();sh.moveTo(.17,.05);sh.lineTo(.29,1.40);sh.lineTo(.43,1.70);sh.lineTo(.48,.04);sh.closePath();
-    const rudder=new THREE.ExtrudeGeometry(sh,{depth:.115,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.012,bevelThickness:.008});rudder.translate(0,0,.015);parts.push(rudder);
-   }
-  }
-  const merged=mergeGeometries(parts.map(p=>{const g=p.index?p.toNonIndexed():p.clone();if(g.hasAttribute('uv'))g.deleteAttribute('uv');return g}),false);
-  parts.forEach(p=>p.dispose());if(!merged)throw new Error('Tail geometry merge failed');merged.computeVertexNormals();merged.scale(d[0]/(kind==='tailTwin'?2:1),d[1]/1.78,d[2]/.115);return merged;
+ if(kind==='tailFin'){
+  // One clean triangular tail fin, deliberately kept as a simple building block.
+  const shape=new THREE.Shape();
+  shape.moveTo(-.62,0);
+  shape.lineTo(0,1.85);
+  shape.lineTo(.62,0);
+  shape.closePath();
+  const g=new THREE.ExtrudeGeometry(shape,{depth:.14,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.018});
+  g.scale(d[0]/1.24,d[1]/1.85,d[2]/.14);
+  return g;
  }
  if(kind==='rcReceiver'||kind==='rcTransmitter'){
   const parts=[],add=(g,x=0,y=0,z=0)=>{g.translate(x,y,z);parts.push(g)};
@@ -189,7 +183,7 @@ async function addObject(hole,kind='box'){
  const defaults={hemi:[2,1,2],fuselageSlim:[1,1,7],fuselageWide:[1.5,1.5,7],wingStraight:[7,.25,3],wingSwept:[7,.25,3],motorCan:[1,1,1.4],motorBell:[1.2,1.2,1.5],batteryCompact:[1.4,.7,2],batteryLong:[1.4,.7,3],tailFin:[1,2,.25],tailRudder:[1,2,.25],tailTwin:[2,2,.25],rcReceiver:[1.2,.35,.8],rcTransmitter:[1.5,1.4,.7]};const dims=defaults[kind]||[2,2,2],mesh=new THREE.Mesh(geometry(dims,kind),hole?matHole:matSolid.clone());
  mesh.position.set((objects.length%3)*3,dims[1]/2,0);mesh.castShadow=true;mesh.receiveShadow=true;
  const id=++counter;mesh.userData.objectId=id;scene.add(mesh);
- objects.push({id:id,color:'#5b9fe8',name:(hole?'Hole ':'')+({box:'Cuboid',sphere:'Sphere',hemi:'Hemisphere',cylinder:'Cylinder',cone:'Cone',torus:'Torus',pyramid:'Pyramid',fuselageSlim:'Slim Fuselage',fuselageWide:'Wide Fuselage',wingStraight:'Straight Wing',wingSwept:'Swept Wing',motorCan:'Can BLDC Motor',motorBell:'Bell BLDC Motor',batteryCompact:'Compact LiPo',batteryLong:'Long LiPo',tailFin:'Solid Fin',tailRudder:'Rudder Fin',tailTwin:'Twin Tail',rcReceiver:'RC Receiver',rcTransmitter:'RC Transmitter'}[kind]||'Shape')+' '+id,hole:hole,kind:kind,mesh:mesh,dims:dims,primitive:true});
+ objects.push({id:id,color:'#5b9fe8',name:(hole?'Hole ':'')+({box:'Cuboid',sphere:'Sphere',hemi:'Hemisphere',cylinder:'Cylinder',cone:'Cone',torus:'Torus',pyramid:'Pyramid',fuselageSlim:'Slim Fuselage',fuselageWide:'Wide Fuselage',wingStraight:'Straight Wing',wingSwept:'Swept Wing',motorCan:'Can BLDC Motor',motorBell:'Bell BLDC Motor',batteryCompact:'Compact LiPo',batteryLong:'Long LiPo',tailFin:'Triangular Tail',rcReceiver:'RC Receiver',rcTransmitter:'RC Transmitter'}[kind]||'Shape')+' '+id,hole:hole,kind:kind,mesh:mesh,dims:dims,primitive:true});
  selected=[id];refresh();commitHistory();setStatus('Added '+objects[objects.length-1].name+' · drag to move, use handles to shape');
 }
 function selectedObjects(){return selected.map(id=>objects.find(o=>o.id===id)).filter(Boolean)}
@@ -377,10 +371,8 @@ addShapeCard('motorBell','motorBell','Bell Motor',partIcon);
 addLibrarySection('LiPo BATTERIES');
 addShapeCard('batteryCompact','batteryCompact','Compact LiPo',partIcon);
 addShapeCard('batteryLong','batteryLong','Long LiPo',partIcon);
-addLibrarySection('TAILS');
-addShapeCard('tailFin','tailFin','Solid Fin',partIcon);
-addShapeCard('tailRudder','tailRudder','Rudder Fin',partIcon);
-addShapeCard('tailTwin','tailTwin','Twin Tail',partIcon);
+addLibrarySection('TAIL');
+addShapeCard('tailFin','tailFin','Triangular Tail',partIcon);
 addLibrarySection('RC SYSTEMS');
 addShapeCard('rcReceiver','rcReceiver','RC Receiver',partIcon);
 addShapeCard('rcTransmitter','rcTransmitter','RC Transmitter',partIcon);
