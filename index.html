@@ -26,7 +26,7 @@ button,input{font:inherit}button{border:1px solid var(--line);background:var(--p
 <button class="shape-card" id="addSphere" title="Add sphere"><div class="shape-art"><svg viewBox="0 0 64 56"><defs><radialGradient id="sg" cx="32%" cy="25%"><stop stop-color="#c6efff"/><stop offset="1" stop-color="#287fc1"/></radialGradient></defs><circle cx="32" cy="28" r="23" fill="url(#sg)" stroke="#b6e5ff" stroke-width="1.4"/></svg></div><span class="shape-name">Sphere</span></button>
 <button class="shape-card" id="addHemi" title="Add hemisphere"><div class="shape-art"><svg viewBox="0 0 64 56"><path d="M8 31a24 24 0 0 1 48 0Z" fill="#74c6ed" stroke="#d1efff" stroke-width="1.5"/><path d="M8 31h48" stroke="#d1efff" stroke-width="1.5"/></svg></div><span class="shape-name">Hemisphere</span></button>
 <button class="shape-card" id="addCylinder" title="Add cylinder"><div class="shape-art"><svg viewBox="0 0 64 56"><path d="M10 14a22 8 0 0 1 44 0v29a22 8 0 0 1-44 0Z" fill="#2e9dce" stroke="#b7e9ff" stroke-width="1.5"/><ellipse cx="32" cy="14" rx="22" ry="8" fill="#79d0f1" stroke="#d1f3ff" stroke-width="1.5"/><path d="M10 43a22 8 0 0 0 44 0" fill="none" stroke="#b7e9ff"/></svg></div><span class="shape-name">Cylinder</span></button>
-</div></aside><div class="sidebar-resizer" id="sidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize shapes panel"></div>
+</div><div class="inspector-subtitle">COLORS</div><div class="color-grid" id="explorerColors"></div></aside><div class="sidebar-resizer" id="sidebarResizer" role="separator" aria-orientation="vertical" aria-label="Resize shapes panel"></div>
 <main id="viewport"><canvas id="view"></canvas><div class="rotation-hint">Select a shape · rotate and colour it in the inspector</div><div class="view-tools"><button id="zoomIn" title="Zoom in">＋</button><button id="zoomOut" title="Zoom out">−</button></div><div class="status" id="status">Ready · 1 unit = 1 cm · snap 1 cm</div><div class="help-chip">Click a shape to add · Drag to move · Right-drag to pan · Scroll to zoom</div></main>
 <aside class="sidebar inspector"><div class="section-title">INSPECTOR</div><div id="inspectorBody"></div></aside>
 </div></div>
@@ -55,6 +55,8 @@ const handleMaterial=new THREE.MeshStandardMaterial({color:0xffd166,roughness:.3
 const outlineMaterial=new THREE.LineBasicMaterial({color:0xff3b4f,transparent:true,opacity:.95,depthTest:false});
 let clipboard=[];
 const palette=['#5b9fe8','#ef5350','#ff9800','#fdd835','#66bb6a','#26c6da','#7e57c2','#ec407a','#eeeeee','#78909c','#8d6e63','#263238'];
+document.querySelector('#explorerColors').innerHTML=palette.map(c=>'<button class="color-swatch" data-explorer-color="'+c+'" style="background:'+c+'" title="'+c+'"></button>').join('');
+document.querySelector('#explorerColors').addEventListener('click',e=>{const b=e.target.closest('[data-explorer-color]');if(!b)return;if(!selected.length){setStatus('Select a shape first, then choose its colour');return}selectedObjects().forEach(o=>setObjectColor(o,b.dataset.explorerColor));refresh();setStatus('Shape colour updated')});
 function setObjectColor(o,color){o.color=color;o.mesh.material.color.set(color);o.mesh.material.needsUpdate=true;}
 let hoverOutline=null,selectedOutline=null,hoveredObject=null;
 function makeOutline(o){const lines=new THREE.LineSegments(new THREE.EdgesGeometry(o.mesh.geometry,18),outlineMaterial);lines.renderOrder=20;lines.scale.copy(o.mesh.scale);lines.position.copy(o.mesh.position);lines.rotation.copy(o.mesh.rotation);return lines}
