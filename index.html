@@ -81,6 +81,8 @@ function refresh(){
  workspace.classList.toggle('has-selection',!!o);
  document.querySelector('#group').disabled=selectedObjects().length!==2;
  document.querySelector('#delete').disabled=selected.length===0;
+ document.querySelector('#makeHole').disabled=selected.length===0;
+ document.querySelector('#makeSolid').disabled=selected.length===0;
  if(!o){body.innerHTML='';updateHandles();return}
  if(!o.primitive){body.innerHTML='<div class="small">COMBINED SOLID · '+o.name+'</div><div class="dimensions">'+['Width','Height','Length'].map((n,i)=>'<div class="field"><label>'+n+' (cm)</label><input type="number" min=".1" step=".1" data-dim="'+i+'" value="'+o.dims[i].toFixed(1)+'"></div>').join('')+'</div><p class="hint">Resize handles stretch the combined result.</p>';body.querySelectorAll('[data-dim]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.dim,v=Math.max(.1,+inp.value||.1);o.mesh.scale.setComponent(i,o.mesh.scale.getComponent(i)*v/o.dims[i]);o.dims[i]=v;refresh()});updateHandles();return}
  body.innerHTML='<div class="small">'+(o.hole?'HOLE CUTTER':'SOLID')+' · '+o.name+'</div><div class="dimensions">'+['Width','Height','Length'].map((n,i)=>'<div class="field"><label>'+n+' (cm)</label><input type="number" min="1" step="1" data-dim="'+i+'" value="'+o.dims[i]+'"></div>').join('')+'</div><div class="field"><label>Position X (cm)</label><input id="posX" type="number" step="1" value="'+o.mesh.position.x+'"></div><div class="field"><label>Position Z (cm)</label><input id="posZ" type="number" step="1" value="'+o.mesh.position.z+'"></div><div class="small">Grid snap: 1 cm</div>';
@@ -180,16 +182,16 @@ canvas.addEventListener('pointermove',e=>{
    const next=Math.max(MIN_SIZE,d.startDim+movement),actual=next-d.startDim;
    d.object.dims[d.axis]=next;
    if(d.object.primitive){d.object.mesh.geometry.dispose();d.object.mesh.geometry=geometry(d.object.dims,d.object.kind)}
-   else d.object.mesh.scale.setComponent(d.axis,d.startScale[d.axis]*next/d.startDim);
+   else d.object.mesh.scale.setComponent(d.axis,d.startScale.getComponent(d.axis)*next/d.startDim);
    d.object.mesh.position.copy(d.startPos);d.object.mesh.position.setComponent(d.axis,d.startPos.getComponent(d.axis)+d.sign*actual/2);
    if(d.axis===1)d.object.mesh.position.y=next/2;
-   updateHandles();
+   updateHandles();updateOutlines();
   }
   return;
  }
  if(!drag)return;
  e.preventDefault();e.stopImmediatePropagation();setPointer(e);
- if(raycaster.ray.intersectPlane(dragPlane,hit)){drag.obj.mesh.position.x=snap(hit.x+drag.offset.x);drag.obj.mesh.position.z=snap(hit.z+drag.offset.z);updateHandles()}
+ if(raycaster.ray.intersectPlane(dragPlane,hit)){drag.obj.mesh.position.x=snap(hit.x+drag.offset.x);drag.obj.mesh.position.z=snap(hit.z+drag.offset.z);updateHandles();updateOutlines()}
 },true);
 function finish(e){if(drag||handleDrag){e.stopImmediatePropagation();drag=null;handleDrag=null;controls.enabled=true;refresh()}}
 canvas.addEventListener('pointermove',e=>{if(drag||handleDrag)return;setPointer(e);const hits=raycaster.intersectObjects(objects.map(o=>o.mesh),false);const next=hits.length?objects.find(o=>o.id===hits[0].object.userData.objectId):null;if(next===hoveredObject)return;hoveredObject=next;clearOutline(hoverOutline);hoverOutline=next?makeOutline(next):null;if(hoverOutline)scene.add(hoverOutline)});
