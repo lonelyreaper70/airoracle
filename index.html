@@ -115,8 +115,9 @@ function choose(id,toggle){if(toggle)selected=selected.includes(id)?selected.fil
 function resizeDimension(o,axis,value){
  const old=o.dims[axis],delta=value-old;if(!delta)return;
  o.dims[axis]=value;o.mesh.geometry.dispose();o.mesh.geometry=geometry(o.dims,o.kind);
- o.mesh.position.setComponent(axis,o.mesh.position.getComponent(axis)+(axis===1?delta/2:delta/2));
+ o.mesh.position.setComponent(axis,o.mesh.position.getComponent(axis)+delta/2);
  if(axis===1)o.mesh.position.y=o.dims[1]/2;
+ updateHandles();updateOutlines();
 }
 function updateHandles(){
  while(handles.children.length){const h=handles.children[0];handles.remove(h);h.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&n.material!==handleMaterial){if(Array.isArray(n.material))n.material.forEach(m=>m.dispose());else n.material.dispose()}})}
@@ -181,6 +182,7 @@ function intersectAxisPlane(e,axis,coordinate,out){
 }
 canvas.addEventListener('pointerdown',e=>{
  setPointer(e);
+ if(e.button===2)return; // Right mouse drag is reserved for camera panning.
  const handleHits=raycaster.intersectObjects(handles.children,false);
  if(handleHits.length){
   e.preventDefault();e.stopImmediatePropagation();
@@ -234,7 +236,7 @@ canvas.addEventListener('pointermove',e=>{
 function finish(e){if(drag||handleDrag){e.stopImmediatePropagation();drag=null;handleDrag=null;controls.enabled=true;refresh()}}
 canvas.addEventListener('pointermove',e=>{if(drag||handleDrag)return;setPointer(e);const hits=raycaster.intersectObjects(objects.map(o=>o.mesh),false);const next=hits.length?objects.find(o=>o.id===hits[0].object.userData.objectId):null;if(next===hoveredObject)return;hoveredObject=next;clearOutline(hoverOutline);hoverOutline=next?makeOutline(next):null;if(hoverOutline)scene.add(hoverOutline)});
 
-canvas.addEventListener('pointerup',finish,true);canvas.addEventListener('pointercancel',finish,true);
+canvas.addEventListener('pointerup',finish,true);canvas.addEventListener('pointercancel',finish,true);canvas.addEventListener('contextmenu',e=>e.preventDefault());
 document.querySelector('#addBox').onclick=()=>addObject(false);
 document.querySelector('#addHole')?.remove();
 document.querySelector('#addSphere').onclick=()=>addObject(false,'sphere');
