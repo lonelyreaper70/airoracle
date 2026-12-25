@@ -30,6 +30,7 @@ button,input{font:inherit}button{border:1px solid var(--line);background:var(--p
 </div></div>
 <script type="module">
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Evaluator, Brush, ADDITION, SUBTRACTION } from 'three-bvh-csg';
 
@@ -58,7 +59,7 @@ function updateOutlines(){clearOutline(selectedOutline);selectedOutline=null;con
 const handles=new THREE.Group();scene.add(handles);
 const SNAP=1,MIN_SIZE=1;
 function snap(v){return Math.round(v/SNAP)*SNAP}
-async function geometry(d,kind='box'){
+function geometry(d,kind='box'){
  if(kind==='sphere'){const g=new THREE.SphereGeometry(1,32,24);g.scale(d[0]/2,d[1]/2,d[2]/2);return g}
  if(kind==='hemi'){const g=new THREE.SphereGeometry(1,32,24,0,Math.PI*2,0,Math.PI/2);g.scale(d[0]/2,d[1],d[2]/2);return g}
  if(kind==='cylinder'){const g=new THREE.CylinderGeometry(.5,.5,1,32);g.scale(d[0],d[1],d[2]);return g}
@@ -76,7 +77,7 @@ async function geometry(d,kind='box'){
    fin.rotateX(Math.PI/2);fin.translate(0,0,-1.82);
    const tailShape=new THREE.Shape();tailShape.moveTo(-.62,-.08);tailShape.lineTo(.62,-.08);tailShape.lineTo(.42,.12);tailShape.lineTo(-.42,.12);tailShape.closePath();
    const tail=new THREE.ExtrudeGeometry(tailShape,{depth:.1,bevelEnabled:true,bevelSegments:1,bevelSize:.02,bevelThickness:.02});tail.rotateX(Math.PI/2);tail.translate(0,0,-1.72);
-   const {mergeGeometries}=await import('three/addons/utils/BufferGeometryUtils.js');
+   
    const merged=mergeGeometries([g,fin,tail],false);g.dispose();fin.dispose();tail.dispose();merged.scale(d[0]/4,d[1]/.25,d[2]/4);return merged;
   }
   g.scale(d[0]/4,d[1]/.25,d[2]/4);return g;
@@ -86,7 +87,7 @@ async function geometry(d,kind='box'){
 function snapshot(){return}
 function setStatus(s){document.querySelector('#status').textContent=s}
 async function addObject(hole,kind='box'){
- const dims=kind==='hemi'?[2,1,2]:kind==='paperPlane'?[1.7,.25,2.1]:kind==='airplane'?[2,.3,2.2]:[2,2,2],mesh=new THREE.Mesh(await geometry(dims,kind),hole?matHole:matSolid.clone());
+ const dims=kind==='hemi'?[2,1,2]:kind==='paperPlane'?[1.7,.25,2.1]:kind==='airplane'?[2,.3,2.2]:[2,2,2],mesh=new THREE.Mesh(geometry(dims,kind),hole?matHole:matSolid.clone());
  mesh.position.set((objects.length%3)*3,dims[1]/2,0);mesh.castShadow=true;mesh.receiveShadow=true;
  const id=++counter;mesh.userData.objectId=id;scene.add(mesh);
  objects.push({id:id,name:(hole?'Hole ':'')+({box:'Cuboid',sphere:'Sphere',hemi:'Hemisphere',cylinder:'Cylinder',cone:'Cone',torus:'Torus',pyramid:'Pyramid',paperPlane:'Paper Plane',airplane:'Twin-Wing Plane'}[kind]||'Shape')+' '+id,hole:hole,kind:kind,mesh:mesh,dims:dims,primitive:true});
@@ -113,7 +114,7 @@ function refresh(){
 function choose(id,toggle){if(toggle)selected=selected.includes(id)?selected.filter(x=>x!==id):selected.concat([id]);else selected=[id];refresh()}
 function resizeDimension(o,axis,value){
  const old=o.dims[axis],delta=value-old;if(!delta)return;
- o.dims[axis]=value;o.mesh.geometry.dispose();o.mesh.geometry=await geometry(o.dims,o.kind);
+ o.dims[axis]=value;o.mesh.geometry.dispose();o.mesh.geometry=geometry(o.dims,o.kind);
  o.mesh.position.setComponent(axis,o.mesh.position.getComponent(axis)+(axis===1?delta/2:delta/2));
  if(axis===1)o.mesh.position.y=o.dims[1]/2;
 }
