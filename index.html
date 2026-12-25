@@ -74,7 +74,7 @@ function geometry(d,kind='box'){
   if(kind==='airplane'){
    const finShape=new THREE.Shape();finShape.moveTo(-.38,-.55);finShape.lineTo(.38,-.55);finShape.lineTo(.08,.55);finShape.lineTo(-.08,.55);finShape.closePath();
    const fin=new THREE.ExtrudeGeometry(finShape,{depth:.1,bevelEnabled:true,bevelSegments:1,bevelSize:.025,bevelThickness:.025});
-   fin.rotateX(Math.PI/2);fin.translate(0,0,-1.82);
+   fin.translate(0,.12,-1.82);
    const tailShape=new THREE.Shape();tailShape.moveTo(-.62,-.08);tailShape.lineTo(.62,-.08);tailShape.lineTo(.42,.12);tailShape.lineTo(-.42,.12);tailShape.closePath();
    const tail=new THREE.ExtrudeGeometry(tailShape,{depth:.1,bevelEnabled:true,bevelSegments:1,bevelSize:.02,bevelThickness:.02});tail.rotateX(Math.PI/2);tail.translate(0,0,-1.72);
    
