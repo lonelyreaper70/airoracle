@@ -18,8 +18,19 @@ button,input{font:inherit}button{border:1px solid var(--line);background:var(--p
 <body>
 <div id="app">
 <header class="topbar"><div class="brand"><div class="brand-mark">A</div>Air<span>Oracle</span></div><div class="project">Untitled design · cm</div><div class="top-actions">
-<button class="icon-button" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="icon-button" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button><span class="top-divider"></span><button class="icon-button" id="group" title="Group selected">▧</button><span class="top-divider"></span><button class="icon-button" data-toolbar-rotate="0" data-toolbar-dir="-1" title="Rotate X −15°">X↶</button><button class="icon-button" data-toolbar-rotate="0" data-toolbar-dir="1" title="Rotate X +15°">X↷</button><button class="icon-button" data-toolbar-rotate="1" data-toolbar-dir="-1" title="Rotate Y −15°">Y↶</button><button class="icon-button" data-toolbar-rotate="1" data-toolbar-dir="1" title="Rotate Y +15°">Y↷</button><button class="icon-button" data-toolbar-rotate="2" data-toolbar-dir="-1" title="Rotate Z −15°">Z↶</button><button class="icon-button" data-toolbar-rotate="2" data-toolbar-dir="1" title="Rotate Z +15°">Z↷</button><button class="icon-button" id="makeHole" title="Convert to hole">◌</button><button class="icon-button" id="makeSolid" title="Convert to solid">●</button>
-<button class="icon-button" id="mirror" title="Mirror across X axis">⇋</button><button class="icon-button" id="duplicate" title="Duplicate">▣</button><button class="icon-button" id="copy" title="Copy">⧉</button><button class="icon-button" id="paste" title="Paste">▤</button><button class="icon-button" id="flipVertical" title="Flip vertically">↕</button><button class="icon-button" id="flipHorizontal" title="Flip horizontally">↔</button><button class="icon-button" id="delete" title="Delete">⌫</button></div></header>
+<button class="icon-button" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="icon-button" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button>
+<span class="top-divider"></span>
+<button class="icon-button" id="group" title="Group selected">▧</button>
+<span class="top-divider"></span>
+<button class="icon-button" data-toolbar-rotate="0" data-toolbar-dir="-1" title="Rotate X −15°">X↶</button><button class="icon-button" data-toolbar-rotate="0" data-toolbar-dir="1" title="Rotate X +15°">X↷</button><button class="icon-button" data-toolbar-rotate="1" data-toolbar-dir="-1" title="Rotate Y −15°">Y↶</button><button class="icon-button" data-toolbar-rotate="1" data-toolbar-dir="1" title="Rotate Y +15°">Y↷</button><button class="icon-button" data-toolbar-rotate="2" data-toolbar-dir="-1" title="Rotate Z −15°">Z↶</button><button class="icon-button" data-toolbar-rotate="2" data-toolbar-dir="1" title="Rotate Z +15°">Z↷</button>
+<span class="top-divider"></span>
+<button class="icon-button" id="mirror" title="Mirror across X axis">⇋</button><button class="icon-button" id="flipVertical" title="Flip vertically">↕</button><button class="icon-button" id="flipHorizontal" title="Flip horizontally">↔</button>
+<span class="top-divider"></span>
+<button class="icon-button" id="makeHole" title="Convert to hole">◌</button><button class="icon-button" id="makeSolid" title="Convert to solid">●</button>
+<span class="top-divider"></span>
+<button class="icon-button" id="duplicate" title="Duplicate">▣</button><button class="icon-button" id="copy" title="Copy">⧉</button><button class="icon-button" id="paste" title="Paste">▤</button>
+<span class="top-divider"></span>
+<button class="icon-button" id="delete" title="Delete">⌫</button></div></header>
 <div class="workspace">
 <aside class="sidebar"><div class="shapes-title">SHAPES</div><div class="shape-grid">
 <button class="shape-card" id="addBox" title="Add cuboid"><div class="shape-art"><svg viewBox="0 0 64 56" aria-hidden="true"><path d="M32 4 57 17 32 30 7 17Z" fill="#8cc8f2" stroke="#d5eaff" stroke-width="1.5"/><path d="M7 17 32 30 32 53 7 40Z" fill="#397ebc" stroke="#b9ddfa" stroke-width="1.5"/><path d="M57 17 32 30 32 53 57 40Z" fill="#28639d" stroke="#b9ddfa" stroke-width="1.5"/></svg></div><span class="shape-name">Cuboid</span></button>
