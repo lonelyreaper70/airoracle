@@ -183,7 +183,7 @@ function intersectAxisPlane(e,axis,coordinate,out){
 canvas.addEventListener('pointerdown',e=>{
  setPointer(e);
  if(e.button===2)return; // Right mouse drag is reserved for camera panning.
- const handleHits=raycaster.intersectObjects(handles.children,false);
+ const handleHits=raycaster.intersectObjects(handles.children,false).filter(hit=>hit.object.userData&&hit.object.userData.kind);
  if(handleHits.length){
   e.preventDefault();e.stopImmediatePropagation();
   const h=handleHits[0].object,u=h.userData,o=objects.find(x=>x.id===u.objectId);if(!o)return;
