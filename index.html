@@ -90,37 +90,55 @@ function geometry(d,kind='box'){
  if(kind==='pyramid'){const g=new THREE.ConeGeometry(.72,1,4);g.rotateY(Math.PI/4);g.scale(d[0],d[1],d[2]);return g}
 
  if(kind==='airliner'){
-  // A clean, recognizable twin-engine widebody inspired by the Boeing 777.
+  // Simple 777-inspired widebody: long fuselage, swept wings, two large engines.
   const parts=[];
   const add=(g,x=0,y=0,z=0,rx=0)=>{g.rotateX(rx);g.translate(x,y,z);parts.push(g)};
-  const bodyProfile=[[0,-2.4],[.055,-2.34],[.11,-2.12],[.16,-1.72],[.19,-1.05],[.20,-.2],[.20,.9],[.18,1.55],[.13,2.02],[.065,2.32],[0,2.38]];
-  const body=new THREE.LatheGeometry(bodyProfile.map(p=>new THREE.Vector2(p[0],p[1])),24);
+
+  // Long, gently tapered fuselage. Nose points toward +Z.
+  const bodyProfile=[[0,-3.05],[.07,-2.98],[.14,-2.78],[.19,-2.42],[.22,-1.8],[.235,-.8],[.235,.8],[.22,1.8],[.18,2.45],[.11,2.82],[.045,3.02],[0,3.06]];
+  const body=new THREE.LatheGeometry(bodyProfile.map(p=>new THREE.Vector2(p[0],p[1])),28);
   body.rotateX(Math.PI/2);add(body);
+
+  // Broad, swept-back wings with a recognisable airliner planform.
   const wingShape=new THREE.Shape();
-  wingShape.moveTo(0,1.05);wingShape.lineTo(-2.28,-.30);wingShape.lineTo(-2.34,-.48);
-  wingShape.lineTo(-.28,-.38);wingShape.lineTo(0,-.34);
-  wingShape.lineTo(.28,-.38);wingShape.lineTo(2.34,-.48);wingShape.lineTo(2.28,-.30);
+  wingShape.moveTo(-.22,1.05);
+  wingShape.lineTo(-3.15,-.95);
+  wingShape.lineTo(-3.18,-1.18);
+  wingShape.lineTo(-.30,-.72);
+  wingShape.lineTo(.30,-.72);
+  wingShape.lineTo(3.18,-1.18);
+  wingShape.lineTo(3.15,-.95);
+  wingShape.lineTo(.22,1.05);
   wingShape.closePath();
-  const wings=new THREE.ExtrudeGeometry(wingShape,{depth:.075,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.018});
-  wings.rotateX(Math.PI/2);add(wings,0,-.025,-.02);
+  const wings=new THREE.ExtrudeGeometry(wingShape,{depth:.11,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.018});
+  wings.rotateX(Math.PI/2);add(wings,0,-.035,0);
+
+  // Horizontal stabilizers and a single upright tail fin.
   const tailShape=new THREE.Shape();
-  tailShape.moveTo(0,.48);tailShape.lineTo(-.72,-.10);tailShape.lineTo(-.68,-.22);
-  tailShape.lineTo(0,-.12);tailShape.lineTo(.68,-.22);tailShape.lineTo(.72,-.10);tailShape.closePath();
-  const tail=new THREE.ExtrudeGeometry(tailShape,{depth:.065,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.015,bevelThickness:.012});
-  tail.rotateX(Math.PI/2);add(tail,0,-.01,-1.72);
-  const finShape=new THREE.Shape();finShape.moveTo(0,-.15);finShape.lineTo(-.43,.55);finShape.lineTo(-.30,.57);finShape.lineTo(0,.30);finShape.closePath();
-  const fin=new THREE.ExtrudeGeometry(finShape,{depth:.07,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.018,bevelThickness:.012});
-  fin.rotateX(Math.PI/2);add(fin,0,.08,-1.68);
-  // Two simple under-wing engine nacelles.
-  for(const x of [-.82,.82]){
-   add(new THREE.CylinderGeometry(.14,.17,.62,20),x,-.19,-.18,Math.PI/2);
-   add(new THREE.TorusGeometry(.125,.018,8,20),x,-.19,.135,Math.PI/2);
+  tailShape.moveTo(-.12,-2.05);tailShape.lineTo(-1.02,-2.72);
+  tailShape.lineTo(-1.05,-2.86);tailShape.lineTo(-.12,-2.58);
+  tailShape.lineTo(.12,-2.58);tailShape.lineTo(1.05,-2.86);
+  tailShape.lineTo(1.02,-2.72);tailShape.lineTo(.12,-2.05);tailShape.closePath();
+  const tail=new THREE.ExtrudeGeometry(tailShape,{depth:.085,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.018,bevelThickness:.012});
+  tail.rotateX(Math.PI/2);add(tail,0,-.015,0);
+
+  const finShape=new THREE.Shape();
+  finShape.moveTo(0,-2.95);finShape.lineTo(-.48,-2.35);
+  finShape.lineTo(-.36,-2.28);finShape.lineTo(0,-2.55);finShape.closePath();
+  const fin=new THREE.ExtrudeGeometry(finShape,{depth:.09,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.018,bevelThickness:.012});
+  fin.rotateX(Math.PI/2);add(fin,0,.10,0);
+
+  // Two prominent under-wing engine nacelles, aligned with the fuselage.
+  for(const x of [-1.38,1.38]){
+   add(new THREE.CylinderGeometry(.205,.205,.92,24),x,-.245,-.35,Math.PI/2);
+   add(new THREE.TorusGeometry(.175,.025,10,24),x,-.245,.12,Math.PI/2);
   }
+
   const normalized=parts.map(p=>{const g=p.index?p.toNonIndexed():p.clone();if(g.hasAttribute('uv'))g.deleteAttribute('uv');if(g.hasAttribute('uv1'))g.deleteAttribute('uv1');return g});
   const merged=mergeGeometries(normalized,false);
   normalized.forEach(p=>p.dispose());parts.forEach(p=>p.dispose());
   if(!merged)throw new Error('Passenger aircraft geometry merge failed.');
-  merged.computeVertexNormals();merged.scale(d[0]/4.7,d[1]/.9,d[2]/4.8);return merged;
+  merged.computeVertexNormals();merged.scale(d[0]/6.36,d[1]/.95,d[2]/6.12);return merged;
  }
  return new THREE.BoxGeometry(d[0],d[1],d[2]);
 }
