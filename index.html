@@ -94,7 +94,15 @@ function geometry(d,kind='box'){
   add(new THREE.BoxGeometry(kind==='fighter'?.12:.16,kind==='airliner'?.72:.58,.72),0,kind==='airliner'?.34:.28,-1.55);
   if(kind==='airliner'){for(const x of [-.72,.72])add(new THREE.CylinderGeometry(.17,.2,.72,16),x,-.18,-.12,Math.PI/2)}
   if(kind==='fighter'){const canopy=new THREE.SphereGeometry(.19,16,12);canopy.scale(1,.72,1.5);add(canopy,0,.17,.72)}
-  const merged=mergeGeometries(parts,false);parts.forEach(p=>p.dispose());merged.scale(d[0]/4.7,d[1]/.9,d[2]/4.8);return merged;
+  // Normalize every component to non-indexed geometry before merging.
+  // Cylinder/Cone/Box and Extrude geometries do not all share the same index layout.
+  const normalized=parts.map(p=>p.index?p.toNonIndexed():p.clone());
+  const merged=mergeGeometries(normalized,false);
+  normalized.forEach(p=>p.dispose());parts.forEach(p=>p.dispose());
+  if(!merged)throw new Error('Aircraft geometry merge failed: component attributes differ.');
+  merged.computeVertexNormals();
+  merged.scale(d[0]/4.7,d[1]/.9,d[2]/4.8);
+  return merged;
  }
  return new THREE.BoxGeometry(d[0],d[1],d[2]);
 }
