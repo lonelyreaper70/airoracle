@@ -18,7 +18,7 @@ button,input{font:inherit}button{border:1px solid var(--line);background:var(--p
 <body>
 <div id="app">
 <header class="topbar"><div class="brand"><div class="brand-mark">A</div>Air<span>Oracle</span></div><div class="project">Untitled design · cm</div><div class="top-actions">
-<button class="icon-button" id="group" title="Group selected">▧</button><span class="top-divider"></span><button class="icon-button" data-toolbar-rotate="0" data-toolbar-dir="-1" title="Rotate X −15°">X↶</button><button class="icon-button" data-toolbar-rotate="0" data-toolbar-dir="1" title="Rotate X +15°">X↷</button><button class="icon-button" data-toolbar-rotate="1" data-toolbar-dir="-1" title="Rotate Y −15°">Y↶</button><button class="icon-button" data-toolbar-rotate="1" data-toolbar-dir="1" title="Rotate Y +15°">Y↷</button><button class="icon-button" data-toolbar-rotate="2" data-toolbar-dir="-1" title="Rotate Z −15°">Z↶</button><button class="icon-button" data-toolbar-rotate="2" data-toolbar-dir="1" title="Rotate Z +15°">Z↷</button><button class="icon-button" id="makeHole" title="Convert to hole">◌</button><button class="icon-button" id="makeSolid" title="Convert to solid">●</button>
+<button class="icon-button" id="undo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button class="icon-button" id="redo" title="Redo (Ctrl+Y)" aria-label="Redo">↷</button><span class="top-divider"></span><button class="icon-button" id="group" title="Group selected">▧</button><span class="top-divider"></span><button class="icon-button" data-toolbar-rotate="0" data-toolbar-dir="-1" title="Rotate X −15°">X↶</button><button class="icon-button" data-toolbar-rotate="0" data-toolbar-dir="1" title="Rotate X +15°">X↷</button><button class="icon-button" data-toolbar-rotate="1" data-toolbar-dir="-1" title="Rotate Y −15°">Y↶</button><button class="icon-button" data-toolbar-rotate="1" data-toolbar-dir="1" title="Rotate Y +15°">Y↷</button><button class="icon-button" data-toolbar-rotate="2" data-toolbar-dir="-1" title="Rotate Z −15°">Z↶</button><button class="icon-button" data-toolbar-rotate="2" data-toolbar-dir="1" title="Rotate Z +15°">Z↷</button><button class="icon-button" id="makeHole" title="Convert to hole">◌</button><button class="icon-button" id="makeSolid" title="Convert to solid">●</button>
 <button class="icon-button" id="mirror" title="Mirror across X axis">⇋</button><button class="icon-button" id="duplicate" title="Duplicate">▣</button><button class="icon-button" id="copy" title="Copy">⧉</button><button class="icon-button" id="paste" title="Paste">▤</button><button class="icon-button" id="flipVertical" title="Flip vertically">↕</button><button class="icon-button" id="flipHorizontal" title="Flip horizontally">↔</button><button class="icon-button" id="delete" title="Delete">⌫</button></div></header>
 <div class="workspace">
 <aside class="sidebar"><div class="shapes-title">SHAPES</div><div class="shape-grid">
@@ -106,14 +106,58 @@ function geometry(d,kind='box'){
  }
  return new THREE.BoxGeometry(d[0],d[1],d[2]);
 }
-function snapshot(){return}
+const undoStack=[],redoStack=[];let restoringHistory=false;
+function makeSnapshot(){
+ return objects.map(o=>({
+  id:o.id,name:o.name,hole:o.hole,kind:o.kind,dims:[...o.dims],primitive:o.primitive,color:o.color,
+  geometry:o.mesh.geometry.clone(),
+  material:Array.isArray(o.mesh.material)?o.mesh.material.map(m=>m.clone()):o.mesh.material.clone(),
+  position:o.mesh.position.clone(),rotation:o.mesh.rotation.clone(),scale:o.mesh.scale.clone()
+ }));
+}
+function releaseSnapshot(snap){snap.forEach(o=>{o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()})}
+function commitHistory(){
+ if(restoringHistory)return;
+ undoStack.push(makeSnapshot());
+ while(undoStack.length>80)releaseSnapshot(undoStack.shift());
+ redoStack.splice(0).forEach(releaseSnapshot);
+ updateHistoryButtons();
+}
+function restoreSnapshot(snap){
+ restoringHistory=true;
+ objects.forEach(disposeObject);objects=[];
+ snap.forEach(o=>{
+  const mesh=new THREE.Mesh(o.geometry.clone(),Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone());
+  mesh.position.copy(o.position);mesh.rotation.copy(o.rotation);mesh.scale.copy(o.scale);
+  mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.objectId=o.id;scene.add(mesh);
+  objects.push({id:o.id,name:o.name,hole:o.hole,kind:o.kind,dims:[...o.dims],primitive:o.primitive,color:o.color,mesh});
+  counter=Math.max(counter,o.id);
+ });
+ selected=[];restoringHistory=false;refresh();setStatus('History restored');
+}
+function updateHistoryButtons(){
+ const u=document.querySelector('#undo'),r=document.querySelector('#redo');
+ if(u)u.disabled=undoStack.length<2;
+ if(r)r.disabled=redoStack.length===0;
+}
+function undo(){
+ if(undoStack.length<2)return;
+ const current=undoStack.pop();redoStack.push(current);
+ restoreSnapshot(undoStack[undoStack.length-1]);updateHistoryButtons();setStatus('Undo');
+}
+function redo(){
+ if(!redoStack.length)return;
+ const next=redoStack.pop();undoStack.push(next);
+ restoreSnapshot(next);updateHistoryButtons();setStatus('Redo');
+}
+function snapshot(){commitHistory()}
 function setStatus(s){document.querySelector('#status').textContent=s}
 async function addObject(hole,kind='box'){
  const dims=kind==='hemi'?[2,1,2]:['airliner','fighter','glider'].includes(kind)?[4.7,.9,4.8]:[2,2,2],mesh=new THREE.Mesh(geometry(dims,kind),hole?matHole:matSolid.clone());
  mesh.position.set((objects.length%3)*3,dims[1]/2,0);mesh.castShadow=true;mesh.receiveShadow=true;
  const id=++counter;mesh.userData.objectId=id;scene.add(mesh);
  objects.push({id:id,color:'#5b9fe8',name:(hole?'Hole ':'')+({box:'Cuboid',sphere:'Sphere',hemi:'Hemisphere',cylinder:'Cylinder',cone:'Cone',torus:'Torus',pyramid:'Pyramid',airliner:'Passenger Plane',fighter:'Fighter Jet',glider:'Glider'}[kind]||'Shape')+' '+id,hole:hole,kind:kind,mesh:mesh,dims:dims,primitive:true});
- selected=[id];refresh();setStatus('Added '+objects[objects.length-1].name+' · drag to move, use handles to shape');
+ selected=[id];refresh();commitHistory();setStatus('Added '+objects[objects.length-1].name+' · drag to move, use handles to shape');
 }
 function selectedObjects(){return selected.map(id=>objects.find(o=>o.id===id)).filter(Boolean)}
 function refresh(){
@@ -131,9 +175,9 @@ function refresh(){
  if(!o){body.innerHTML='';updateHandles();return}
  if(!o.primitive){body.innerHTML='<div class="small">COMBINED SOLID · '+o.name+'</div><div class="dimensions">'+['Width','Height','Length'].map((n,i)=>'<div class="field"><label>'+n+' (cm)</label><input type="number" min=".1" step=".1" data-dim="'+i+'" value="'+o.dims[i].toFixed(1)+'"></div>').join('')+'</div><p class="hint">Resize handles stretch the combined result.</p>';body.querySelectorAll('[data-dim]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.dim,v=Math.max(.1,+inp.value||.1);o.mesh.scale.setComponent(i,o.mesh.scale.getComponent(i)*v/o.dims[i]);o.dims[i]=v;refresh()});updateHandles();return}
  body.innerHTML='<div class="small">'+(o.hole?'HOLE CUTTER':'SOLID')+' · '+o.name+'</div><div class="dimensions">'+['Width','Height','Length'].map((n,i)=>'<div class="field"><label>'+n+' (cm)</label><input type="number" min="1" step="1" data-dim="'+i+'" value="'+o.dims[i]+'"></div>').join('')+'</div><div class="field"><label>Position X (cm)</label><input id="posX" type="number" step="1" value="'+o.mesh.position.x+'"></div><div class="field"><label>Position Z (cm)</label><input id="posZ" type="number" step="1" value="'+o.mesh.position.z+'"></div><div class="small">Grid snap: 1 cm</div><div class="inspector-subtitle">COLOR</div><div class="color-grid">'+palette.map(c=>'<button class="color-swatch '+((o.color||'#5b9fe8').toLowerCase()===c?'active':'')+'" data-color="'+c+'" style="background:'+c+'" title="'+c+'"></button>').join('')+'</div><div class="inspector-subtitle">ROTATE</div><div class="rotate-controls">'+['X','Y','Z'].map((axis,i)=>'<button data-rotate="'+i+'" data-dir="-1">↶</button><button data-rotate="'+i+'" data-dir="1">↷</button>').join('')+'</div><div class="hint">Tap ↶ or ↷ to turn by 15°. Arrow keys move the shape.</div>';
- body.querySelectorAll('[data-dim]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.dim,v=Math.max(MIN_SIZE,Math.round(+inp.value||MIN_SIZE));resizeDimension(o,i,v);refresh()});
- body.querySelector('#posX').onchange=e=>{o.mesh.position.x=snap(+e.target.value||0);refresh()};
- body.querySelector('#posZ').onchange=e=>{o.mesh.position.z=snap(+e.target.value||0);refresh()};
+ body.querySelectorAll('[data-dim]').forEach(inp=>inp.onchange=()=>{const i=+inp.dataset.dim,v=Math.max(MIN_SIZE,Math.round(+inp.value||MIN_SIZE));resizeDimension(o,i,v);refresh();commitHistory()});
+ body.querySelector('#posX').onchange=e=>{o.mesh.position.x=snap(+e.target.value||0);refresh();commitHistory()};
+ body.querySelector('#posZ').onchange=e=>{o.mesh.position.z=snap(+e.target.value||0);refresh();commitHistory()};
  body.querySelectorAll('[data-color]').forEach(btn=>btn.onclick=()=>{selectedObjects().forEach(item=>setObjectColor(item,btn.dataset.color));refresh()});
  body.querySelectorAll('[data-rotate]').forEach(btn=>btn.onclick=()=>{
   const axis=+btn.dataset.rotate,dir=+btn.dataset.dir;
@@ -142,7 +186,7 @@ function refresh(){
    angles[axis]+=dir*Math.PI/12;
    item.mesh.rotation.set(angles[0],angles[1],angles[2],item.mesh.rotation.order);
   });
-  updateHandles();updateOutlines();setStatus('Rotated '+['X','Y','Z'][axis]+' · 15°');
+  updateHandles();updateOutlines();commitHistory();setStatus('Rotated '+['X','Y','Z'][axis]+' · 15°');
  });
  updateHandles();
 }
@@ -188,7 +232,7 @@ function groupSelected(){
   const bounds=new THREE.Box3().setFromObject(mesh),center=bounds.getCenter(new THREE.Vector3()),size=bounds.getSize(new THREE.Vector3());
   mesh.geometry.translate(-center.x,-center.y,-center.z);mesh.position.copy(center);
   const combined={id:id,name:operation===SUBTRACTION?'Cut '+id:'Group '+id,hole:false,kind:'combined',mesh:mesh,dims:[size.x,size.y,size.z],primitive:false,color:null};
-  disposeObject(a);disposeObject(b);objects=objects.filter(o=>o!==a&&o!==b);objects.push(combined);selected=[id];refresh();
+  disposeObject(a);disposeObject(b);objects=objects.filter(o=>o!==a&&o!==b);objects.push(combined);selected=[id];refresh();commitHistory();
   setStatus(operation===SUBTRACTION?'Hole volume removed · '+combined.name:'Solids grouped · '+combined.name);
  }catch(err){console.error(err);alert('The Boolean operation failed. Check that the shapes overlap, then try again.')}
 }
@@ -271,7 +315,7 @@ canvas.addEventListener('pointermove',e=>{
  e.preventDefault();e.stopImmediatePropagation();setPointer(e);
  if(raycaster.ray.intersectPlane(dragPlane,hit)){drag.obj.mesh.position.x=snap(hit.x+drag.offset.x);drag.obj.mesh.position.z=snap(hit.z+drag.offset.z);updateHandles();updateOutlines()}
 },true);
-function finish(e){if(drag||handleDrag){e.stopImmediatePropagation();drag=null;handleDrag=null;controls.enabled=true;refresh()}}
+function finish(e){if(drag||handleDrag){e.stopImmediatePropagation();const changed=!!(drag||handleDrag);drag=null;handleDrag=null;controls.enabled=true;refresh();if(changed)commitHistory()}}
 canvas.addEventListener('pointermove',e=>{if(drag||handleDrag)return;setPointer(e);const hits=raycaster.intersectObjects(objects.map(o=>o.mesh),false);const next=hits.length?objects.find(o=>o.id===hits[0].object.userData.objectId):null;if(next===hoveredObject)return;hoveredObject=next;clearOutline(hoverOutline);hoverOutline=next?makeOutline(next):null;if(hoverOutline)scene.add(hoverOutline)});
 
 canvas.addEventListener('pointerup',finish,true);canvas.addEventListener('pointercancel',finish,true);canvas.addEventListener('contextmenu',e=>e.preventDefault());
@@ -293,15 +337,17 @@ document.querySelectorAll('[data-toolbar-rotate]').forEach(btn=>btn.onclick=()=>
  const axis=+btn.dataset.toolbarRotate,dir=+btn.dataset.toolbarDir,list=selectedObjects();
  if(!list.length){setStatus('Select a shape to rotate');return}
  list.forEach(o=>{const a=[o.mesh.rotation.x,o.mesh.rotation.y,o.mesh.rotation.z];a[axis]+=dir*Math.PI/12;o.mesh.rotation.set(a[0],a[1],a[2],o.mesh.rotation.order)});
- updateHandles();updateOutlines();refresh();setStatus('Rotated '+['X','Y','Z'][axis]+' · 15°');
+ updateHandles();updateOutlines();refresh();commitHistory();setStatus('Rotated '+['X','Y','Z'][axis]+' · 15°');
 });
 document.querySelector('#group').onclick=groupSelected;
+document.querySelector('#undo').onclick=undo;
+document.querySelector('#redo').onclick=redo;
 function deleteSelected(){
  const doomed=selectedObjects();if(!doomed.length)return;
- doomed.forEach(disposeObject);objects=objects.filter(o=>!selected.includes(o.id));selected=[];refresh();setStatus('Deleted '+doomed.length+' shape'+(doomed.length===1?'':'s'));
+ doomed.forEach(disposeObject);objects=objects.filter(o=>!selected.includes(o.id));selected=[];refresh();commitHistory();setStatus('Deleted '+doomed.length+' shape'+(doomed.length===1?'':'s'));
 }
 document.querySelector('#delete').onclick=deleteSelected;
-function setSelectedHole(hole){selectedObjects().forEach(o=>{o.hole=hole;o.mesh.material=hole?matHole:matSolid.clone();o.name=(hole?'Hole ':'')+o.name.replace(/^Hole /,'')});refresh();setStatus(hole?'Selected shapes converted to holes':'Selected shapes converted to solids')}
+function setSelectedHole(hole){selectedObjects().forEach(o=>{o.hole=hole;o.mesh.material=hole?matHole:matSolid.clone();o.name=(hole?'Hole ':'')+o.name.replace(/^Hole /,'')});refresh();commitHistory();setStatus(hole?'Selected shapes converted to holes':'Selected shapes converted to solids')}
 document.querySelector('#makeHole').onclick=()=>setSelectedHole(true);
 document.querySelector('#makeSolid').onclick=()=>setSelectedHole(false);
 function duplicateSelected(){
@@ -312,7 +358,7 @@ function duplicateSelected(){
   const id=++counter;mesh.userData.objectId=id;scene.add(mesh);
   return {...source,id,name:source.name.replace(/ \d+$/,'')+' '+id,mesh,dims:[...source.dims]};
  });
- if(!copies.length)return;objects.push(...copies);selected=copies.map(o=>o.id);refresh();setStatus('Duplicated '+copies.length+' shape(s)');
+ if(!copies.length)return;objects.push(...copies);selected=copies.map(o=>o.id);refresh();commitHistory();setStatus('Duplicated '+copies.length+' shape(s)');
 }
 function copySelected(){
  clipboard=selectedObjects().map(source=>({source,geometry:source.mesh.geometry.clone(),material:Array.isArray(source.mesh.material)?source.mesh.material.map(m=>m.clone()):source.mesh.material.clone()}));
@@ -327,7 +373,7 @@ function pasteCopied(){
   const id=++counter;mesh.userData.objectId=id;scene.add(mesh);
   return {...source,id,name:source.name.replace(/ \d+$/,'')+' '+id,mesh,dims:[...source.dims]};
  });
- objects.push(...copies);selected=copies.map(o=>o.id);refresh();setStatus('Pasted '+copies.length+' shape(s)');
+ objects.push(...copies);selected=copies.map(o=>o.id);refresh();commitHistory();setStatus('Pasted '+copies.length+' shape(s)');
 }
 function transformSelected(action){
  const list=selectedObjects();if(!list.length)return;
@@ -336,7 +382,7 @@ function transformSelected(action){
   if(action==='vertical')o.mesh.rotation.x+=Math.PI;
   if(action==='horizontal')o.mesh.rotation.z+=Math.PI;
  });
- updateHandles();updateOutlines();
+ updateHandles();updateOutlines();commitHistory();
  setStatus(({mirror:'Mirrored across X',vertical:'Flipped vertically',horizontal:'Flipped horizontally'})[action]);
 }
 document.querySelector('#mirror').onclick=()=>transformSelected('mirror');
@@ -348,11 +394,13 @@ document.querySelector('#flipHorizontal').onclick=()=>transformSelected('horizon
 window.addEventListener('keydown',e=>{
  if(['INPUT','TEXTAREA'].includes(document.activeElement.tagName))return;
  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();deleteSelected()}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)redo();else undo();return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();redo();return}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='d'){e.preventDefault();duplicateSelected()}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'){e.preventDefault();copySelected()}
  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='v'){e.preventDefault();pasteCopied()}
  const step=e.shiftKey?.1:1,move={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[e.key];
- if(move&&selected.length){e.preventDefault();selectedObjects().forEach(o=>{o.mesh.position.x+=move[0];o.mesh.position.z+=move[1]});updateHandles();updateOutlines();refresh();setStatus('Moved selection · '+(e.shiftKey?'0.1':'1')+' cm')}
+ if(move&&selected.length){e.preventDefault();selectedObjects().forEach(o=>{o.mesh.position.x+=move[0];o.mesh.position.z+=move[1]});updateHandles();updateOutlines();refresh();commitHistory();setStatus('Moved selection · '+(e.shiftKey?'0.1':'1')+' cm')}
 });
 
 document.querySelector('#zoomIn').onclick=()=>{camera.position.sub(controls.target).multiplyScalar(.82).add(controls.target)};
@@ -366,6 +414,7 @@ splitter.addEventListener('pointerup',stopSidebarDrag);splitter.addEventListener
 window.addEventListener('resize',resize);
 function resize(){const w=viewport.clientWidth,h=viewport.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
 resize();
+commitHistory();
 function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
 </script>
 </body>
